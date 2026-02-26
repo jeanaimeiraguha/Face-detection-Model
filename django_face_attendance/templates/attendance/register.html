@@ -99,7 +99,7 @@
         const imageData = canvas.toDataURL('image/jpeg', 0.8);
         
         // Send to server
-        fetch('{% url "register_face" %}', {
+        fetch('{% url "capture_face" %}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',

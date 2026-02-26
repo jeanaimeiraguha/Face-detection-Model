@@ -10,10 +10,11 @@ from attendance import views
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.dashboard, name='dashboard'),
-    path('register/', views.register_face, name='register_face'),
-    path('start-attendance/', views.start_attendance, name='start_attendance'),
-    path('attendance-log/', views.attendance_log, name='attendance_log'),
-    path('delete-person/<int:person_id>/', views.delete_person, name='delete_person'),
+    path('register/', views.register, name='register'),
+    path('attendance/', views.attendance, name='attendance'),
+    path('log/', views.log, name='log'),
+    path('api/capture-face/', views.capture_face, name='capture_face'),
+    path('api/recognize-face/', views.recognize_face, name='recognize_face'),
 ]
 
 if settings.DEBUG:

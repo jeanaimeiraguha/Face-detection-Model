@@ -399,9 +399,9 @@
 
         <nav class="nav">
             <a href="{% url 'dashboard' %}" class="{% block nav_dashboard %}{% endblock %}">Dashboard</a>
-            <a href="{% url 'register_face' %}" class="{% block nav_register %}{% endblock %}">Register Face</a>
-            <a href="{% url 'start_attendance' %}" class="{% block nav_attendance %}{% endblock %}">Start Attendance</a>
-            <a href="{% url 'attendance_log' %}" class="{% block nav_log %}{% endblock %}">Attendance Log</a>
+            <a href="{% url 'register' %}" class="{% block nav_register %}{% endblock %}">Register Face</a>
+            <a href="{% url 'attendance' %}" class="{% block nav_attendance %}{% endblock %}">Start Attendance</a>
+            <a href="{% url 'log' %}" class="{% block nav_log %}{% endblock %}">Attendance Log</a>
         </nav>
 
         {% if messages %}
