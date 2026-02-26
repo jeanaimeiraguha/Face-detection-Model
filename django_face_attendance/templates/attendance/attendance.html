@@ -1,0 +1,161 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Start Attendance - Face Attendance System{% endblock %}
+
+{% block nav_attendance %}active{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Take Attendance</h2>
+    </div>
+    
+    <div class="video-container">
+        <video id="video" autoplay playsinline></video>
+        <div class="camera-overlay"></div>
+    </div>
+    
+    <canvas id="canvas" style="display: none;"></canvas>
+    
+    <div id="status-message" class="status-message" style="display: none;"></div>
+    
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Processing face...</p>
+    </div>
+    
+    <div class="actions" style="justify-content: center;">
+        <button id="capture-btn" class="btn btn-success" onclick="captureAndRecognize()" disabled>Mark Attendance</button>
+        <button id="start-camera-btn" class="btn btn-primary" onclick="startCamera()">Start Camera</button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Today's Attendance ({{ today_records.count }} people)</h2>
+    </div>
+    {% if today_records %}
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Time Marked</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in today_records %}
+            <tr>
+                <td>{{ record.person.full_name }}</td>
+                <td>{{ record.timestamp|time:"H:i" }}</td>
+                <td><span class="badge badge-success">Present</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>No attendance recorded today yet. Start the camera and mark attendance!</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let video = document.getElementById('video');
+    let canvas = document.getElementById('canvas');
+    let stream = null;
+    
+    async function startCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    width: { ideal: 640 },
+                    height: { ideal: 480 },
+                    facingMode: 'user'
+                } 
+            });
+            video.srcObject = stream;
+            document.getElementById('start-camera-btn').style.display = 'none';
+            document.getElementById('capture-btn').disabled = false;
+            showStatus('Camera started! Position your face and click Mark Attendance.', 'success');
+        } catch (err) {
+            showStatus('Error accessing camera: ' + err.message, 'error');
+        }
+    }
+    
+    function captureAndRecognize() {
+        if (!stream) {
+            showStatus('Please start the camera first.', 'error');
+            return;
+        }
+        
+        // Show loading
+        document.getElementById('loading').classList.add('show');
+        document.getElementById('capture-btn').disabled = true;
+        
+        // Capture frame
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        let context = canvas.getContext('2d');
+        context.drawImage(video, 0, 0);
+        
+        // Convert to base64
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        
+        // Send to server
+        fetch('{% url "start_attendance" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: 'image_data=' + encodeURIComponent(imageData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('loading').classList.remove('show');
+            document.getElementById('capture-btn').disabled = false;
+            
+            if (data.success) {
+                let messages = data.results.map(r => r.message).join(' | ');
+                showStatus(messages, 'success');
+                // Reload page after 2 seconds to show updated attendance
+                setTimeout(() => {
+                    location.reload();
+                }, 2000);
+            } else {
+                showStatus(data.error, data.unknown ? 'info' : 'error');
+            }
+        })
+        .catch(error => {
+            document.getElementById('loading').classList.remove('show');
+            document.getElementById('capture-btn').disabled = false;
+            showStatus('Error: ' + error.message, 'error');
+        });
+    }
+    
+    function showStatus(message, type) {
+        const statusEl = document.getElementById('status-message');
+        statusEl.textContent = message;
+        statusEl.className = 'status-message status-' + type;
+        statusEl.style.display = 'block';
+    }
+    
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

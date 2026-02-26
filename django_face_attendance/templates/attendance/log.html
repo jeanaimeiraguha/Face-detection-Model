@@ -1,0 +1,47 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Attendance Log - Face Attendance System{% endblock %}
+
+{% block nav_log %}active{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Attendance Log</h2>
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+    
+    {% if records %}
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in records %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ record.person.full_name }}</td>
+                <td>{{ record.date|date:"M d, Y" }}</td>
+                <td>{{ record.timestamp|time:"H:i:s" }}</td>
+                <td><span class="badge badge-success">Present</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>No attendance records found. Start by registering faces and taking attendance!</p>
+        <div class="actions" style="justify-content: center; margin-top: 20px;">
+            <a href="{% url 'register_face' %}" class="btn btn-primary">Register Face</a>
+            <a href="{% url 'start_attendance' %}" class="btn btn-success">Start Attendance</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

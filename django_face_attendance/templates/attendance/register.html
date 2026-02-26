@@ -1,0 +1,157 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Register Face - Face Attendance System{% endblock %}
+
+{% block nav_register %}active{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Register New Face</h2>
+    </div>
+    
+    <div class="form-group">
+        <label for="name">Full Name</label>
+        <input type="text" id="name" placeholder="Enter your full name" maxlength="100">
+    </div>
+    
+    <div class="video-container">
+        <video id="video" autoplay playsinline></video>
+        <div class="camera-overlay"></div>
+    </div>
+    
+    <canvas id="canvas" style="display: none;"></canvas>
+    
+    <div id="status-message" class="status-message" style="display: none;"></div>
+    
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Processing face...</p>
+    </div>
+    
+    <div class="actions" style="justify-content: center;">
+        <button id="capture-btn" class="btn btn-primary" onclick="captureAndRegister()">Capture & Register</button>
+        <button id="start-camera-btn" class="btn btn-success" onclick="startCamera()">Start Camera</button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Instructions</h2>
+    </div>
+    <div style="line-height: 1.8;">
+        <p>1. Enter your full name in the input field above.</p>
+        <p>2. Click "Start Camera" to enable your webcam.</p>
+        <p>3. Position your face within the circular guide.</p>
+        <p>4. Ensure good lighting and look directly at the camera.</p>
+        <p>5. Click "Capture & Register" to complete registration.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let video = document.getElementById('video');
+    let canvas = document.getElementById('canvas');
+    let stream = null;
+    
+    async function startCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    width: { ideal: 640 },
+                    height: { ideal: 480 },
+                    facingMode: 'user'
+                } 
+            });
+            video.srcObject = stream;
+            document.getElementById('start-camera-btn').style.display = 'none';
+            showStatus('Camera started successfully! Position your face and click Capture.', 'success');
+        } catch (err) {
+            showStatus('Error accessing camera: ' + err.message, 'error');
+        }
+    }
+    
+    function captureAndRegister() {
+        const name = document.getElementById('name').value.trim();
+        
+        if (!name) {
+            showStatus('Please enter your name first.', 'error');
+            return;
+        }
+        
+        if (!stream) {
+            showStatus('Please start the camera first.', 'error');
+            return;
+        }
+        
+        // Show loading
+        document.getElementById('loading').classList.add('show');
+        document.getElementById('capture-btn').disabled = true;
+        
+        // Capture frame
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        let context = canvas.getContext('2d');
+        context.drawImage(video, 0, 0);
+        
+        // Convert to base64
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        
+        // Send to server
+        fetch('{% url "register_face" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: 'name=' + encodeURIComponent(name) + '&image_data=' + encodeURIComponent(imageData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('loading').classList.remove('show');
+            document.getElementById('capture-btn').disabled = false;
+            
+            if (data.success) {
+                showStatus(data.message, 'success');
+                document.getElementById('name').value = '';
+            } else {
+                showStatus(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            document.getElementById('loading').classList.remove('show');
+            document.getElementById('capture-btn').disabled = false;
+            showStatus('Error: ' + error.message, 'error');
+        });
+    }
+    
+    function showStatus(message, type) {
+        const statusEl = document.getElementById('status-message');
+        statusEl.textContent = message;
+        statusEl.className = 'status-message status-' + type;
+        statusEl.style.display = 'block';
+        
+        if (type === 'success') {
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 5000);
+        }
+    }
+    
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

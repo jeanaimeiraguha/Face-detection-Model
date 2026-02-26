@@ -1,0 +1,59 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Dashboard - Face Attendance System{% endblock %}
+
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>{{ total_persons }}</h3>
+        <p>Total Registered Users</p>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); box-shadow: 0 10px 30px rgba(17, 153, 142, 0.3);">
+        <h3>{{ today_attendance }}</h3>
+        <p>Today's Attendance</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Quick Actions</h2>
+    </div>
+    <div class="actions">
+        <a href="{% url 'register_face' %}" class="btn btn-primary">Register New Face</a>
+        <a href="{% url 'start_attendance' %}" class="btn btn-success">Start Attendance</a>
+        <a href="{% url 'attendance_log' %}" class="btn btn-secondary">View Full Log</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Recent Attendance</h2>
+    </div>
+    {% if recent_attendance %}
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Date</th>
+                <th>Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in recent_attendance %}
+            <tr>
+                <td>{{ record.person.full_name }}</td>
+                <td>{{ record.date|date:"M d, Y" }}</td>
+                <td>{{ record.timestamp|time:"H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>No attendance records yet. Start by registering faces and then take attendance!</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
