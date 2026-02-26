@@ -62,7 +62,7 @@ def capture_face(request):
         return JsonResponse({'success': False, 'error': 'POST method required'})
     
     try:
-        data = request.POST.get('image')
+        data = request.POST.get('image') or request.POST.get('image_data')
         name = request.POST.get('name', '').strip()
         
         if not name:

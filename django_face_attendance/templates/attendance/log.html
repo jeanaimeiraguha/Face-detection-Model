@@ -38,8 +38,8 @@
     <div class="empty-state">
         <p>No attendance records found. Start by registering faces and taking attendance!</p>
         <div class="actions" style="justify-content: center; margin-top: 20px;">
-            <a href="{% url 'register_face' %}" class="btn btn-primary">Register Face</a>
-            <a href="{% url 'start_attendance' %}" class="btn btn-success">Start Attendance</a>
+            <a href="{% url 'register' %}" class="btn btn-primary">Register Face</a>
+            <a href="{% url 'attendance' %}" class="btn btn-success">Start Attendance</a>
         </div>
     </div>
     {% endif %}
